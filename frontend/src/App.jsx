@@ -14,6 +14,7 @@ function App() {
         const res = await fetch('http://localhost:8000/api/products/')
         if (!res.ok) throw new Error('Failed to load products')
         const data = await res.json()
+        console.log('Products data:', data.products)
         setProducts(data.products ?? [])
       } catch (e) {
         setError(e.message)
@@ -28,6 +29,28 @@ function App() {
 
   const handleImgError = (e) => {
     e.currentTarget.style.display = 'none'
+  }
+
+  const renderSvg = (svgContent) => {
+    // Check if the content looks like it's URL encoded
+    if (svgContent.includes('%3C') || svgContent.includes('%3E')) {
+      try {
+        const decodedSvg = decodeURIComponent(svgContent)
+        console.log('Decoded SVG:', decodedSvg)
+        return decodedSvg
+      } catch (error) {
+        console.error('Error decoding SVG:', error)
+        return svgContent
+      }
+    }
+    // If not URL encoded, modify the SVG to fit properly
+    console.log('Raw SVG:', svgContent)
+    // Add viewBox and make it responsive
+    const modifiedSvg = svgContent.replace(
+      /<svg([^>]*)>/,
+      '<svg$1 viewBox="0 0 400 300" style="width: 100%; height: 100%;">'
+    )
+    return modifiedSvg
   }
 
   return (
@@ -55,7 +78,24 @@ function App() {
               <img src={item.image} alt={item.name} onError={handleImgError} style={{ width: '100%', height: 160, objectFit: 'cover', borderRadius: 6 }} />
             )}
             {useInlineSvg && (
-              <div style={{ width: '100%', height: 160 }} dangerouslySetInnerHTML={{ __html: item.image_svg }} />
+              <div 
+                style={{ 
+                  width: '100%', 
+                  height: 160, 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'center',
+                  backgroundColor: '#f3f4f6',
+                  borderRadius: 6,
+                  overflow: 'hidden',
+                  border: '1px solid #ddd'
+                }} 
+                dangerouslySetInnerHTML={{ __html: renderSvg(item.image_svg) }} 
+                onError={() => {
+                  console.log('SVG rendering failed, falling back to image')
+                  setUseInlineSvg(false)
+                }}
+              />
             )}
             <div style={{ marginTop: 8 }}>
               <div style={{ fontWeight: 600 }}>{item.name}</div>
